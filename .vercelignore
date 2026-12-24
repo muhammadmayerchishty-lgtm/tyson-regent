@@ -1,0 +1,9 @@
+node_modules
+dist
+*.zip
+*.jpg
+*.png
+public/images/*.png
+*.py
+*.cjs
+

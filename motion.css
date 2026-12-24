@@ -1,0 +1,40 @@
+#mechanism{height:495svh}
+#mechanism .pin{isolation:isolate;background:radial-gradient(ellipse at 52% 47%,#fffdf6,#efdfca);color:#59151b}
+.feature{width:min(50vw,55svh);perspective:1250px}
+.feature img{position:absolute;inset:0;width:100%;object-fit:contain;animation:none;will-change:transform,opacity}
+@media(max-width:900px){.feature{width:min(67vw,54svh)}}
+@media(max-width:650px){.feature{width:85vw}}
+.night,.turntable,.kinetic{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.night{background:radial-gradient(ellipse at 66% 51%,#173f3d,#030e10 85%);opacity:0}
+.kinetic{font:400 min(26vw,32svh)/.92 Bodoni,serif;letter-spacing:-.08em;opacity:0}
+.turntable{visibility:hidden}
+.ready .turntable{visibility:visible}
+.backup{position:absolute;left:65%;top:51%;height:min(65svh,52vw);translate:-50% -50%}
+.ready .backup{display:none}
+.filmbar,.filmfoot{position:absolute;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between}
+.filmbar{top:5%;font-size:10px;text-transform:uppercase;letter-spacing:.18em}
+.filmfoot{bottom:4%}
+.filmfoot a{color:inherit;letter-spacing:.14em;font-size:10px;text-transform:uppercase;min-height:36px}
+.chapters{display:flex;gap:7px}
+.chapters button{width:clamp(28px,4vw,68px);height:42px;color:inherit}
+.chapters button:before{content:"";background:currentColor;width:100%;height:1px;opacity:.32}
+.chapters button[aria-current=true]:before{opacity:1;height:2px}
+.pin .kicker{display:block;font:11px Manrope;letter-spacing:.24em;text-transform:uppercase;margin-bottom:18px}
+.pin h2{font:400 min(7.1vw,12svh)/1.02 Bodoni,Georgia,serif;letter-spacing:-.055em;margin:0 0 22px}
+.storyCopy{position:absolute;top:48%;left:6%;text-align:left;translate:0 -50%;opacity:0;transform:translateY(22px);transition:opacity .22s,transform .38s;pointer-events:none}
+.storyCopy.on{opacity:1;transform:none}
+.storyCopy.on button{pointer-events:auto}
+.storyCopy.construction{left:0;top:21%;width:100%;text-align:center}
+.construction h2{font-size:min(5vw,8svh)}
+.motor h2{font-size:min(5.5vw,10svh)}
+#mechanism .pin.dark{color:#ffebce}
+@media(max-aspect-ratio:1/1){
+ .storyCopy,.storyCopy.construction{top:13%;left:5%;width:90%;translate:none;text-align:center}
+ .pin h2,.motor h2{font-size:min(11vw,7svh);margin-bottom:9px}
+ .pin .kicker{font-size:9px;margin-bottom:10px}
+ .pin .motor br{display:none}
+ .backup{top:60%;left:50%;height:min(80vw,48svh)}
+ .finish .line{margin-top:0}
+}
+@media(prefers-reduced-motion:reduce){#mechanism{height:100svh}}
+
