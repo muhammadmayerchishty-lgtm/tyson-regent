@@ -47,8 +47,8 @@ export function Wave({progress}:{progress:Progress}){
    gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(ratio,dpr);draw()
   })
   resize.observe(canvas)
-  canvas.addEventListener('scrub',draw)
-  return ()=>{resize.disconnect();canvas.removeEventListener('scrub',draw);gl.deleteProgram(program)}
+  document.addEventListener('tyson-scrub',draw)
+  return ()=>{resize.disconnect();document.removeEventListener('tyson-scrub',draw);gl.deleteProgram(program)}
  },[progress])
  return <canvas className="wave" aria-hidden ref={ref}/>
 }

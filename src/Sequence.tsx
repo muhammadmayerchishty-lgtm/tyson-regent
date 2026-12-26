@@ -1,7 +1,7 @@
-import {useLayoutEffect,useRef} from 'react'
+import React,{useLayoutEffect,useRef} from 'react'
 
 export const hero='/public/images/0.webp'
-export type Progress={current:number}
+export type Progress={current:any}
 
 export function framePair(progress:number,count:number){
  const x=Math.min(1,Math.max(0,progress))*Math.max(0,count-1)
@@ -74,9 +74,10 @@ export function Sequence({urls,progress}:{urls:readonly string[],progress:Progre
    invalidate()
   })
   resize.observe(el)
-  el.addEventListener('scrub',schedule)
+  const onScrub=()=>{pump();schedule()}
+  document.addEventListener('tyson-scrub',onScrub)
   pump()
-  return ()=>{cancelled=true;resize.disconnect();cancelAnimationFrame(id);el.removeEventListener('scrub',schedule);images.clear()}
+  return ()=>{cancelled=true;resize.disconnect();cancelAnimationFrame(id);document.removeEventListener('tyson-scrub',onScrub);images.clear()}
  },[urls,progress])
  return <div className="sequence">
   <img ref={poster} src={hero} fetchPriority="high" alt="The Regent with a burgundy dial and stainless steel bracelet"/>
