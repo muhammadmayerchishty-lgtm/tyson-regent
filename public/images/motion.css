@@ -1,0 +1,53 @@
+html body .ribbon{width:100%;margin:0;background:#faf1df;overflow:hidden}
+html body .ribbon svg{width:118%;height:auto;margin:0 -9%;stroke:none}
+.ribbon text{font-family:Georgia,serif}
+.wash{position:absolute;inset:0;pointer-events:none}
+.hero header{position:relative;z-index:6}
+.hero .watchRail{right:2%;background:#fff8e490;padding:6px;border-radius:70px}
+.edition{position:absolute;left:6%;top:27%;font:italic 11vw/.95 Georgia;letter-spacing:-.08em;opacity:0}
+.edition small{font:12px Manrope;letter-spacing:.24em}
+#editions{height:365svh;background:#faf1df}
+.editPin{position:sticky;top:0;height:100svh;overflow:hidden}
+.editPin svg{width:180%;height:68%;position:absolute;top:16%;left:-4%;opacity:.65}
+.pairing{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-evenly;pointer-events:none}
+.pairing:nth-child(odd){flex-direction:row-reverse}
+.pairing img{width:36vw;height:70svh;object-fit:contain;filter:drop-shadow(8px 19px 14px #30150830)}
+.note{pointer-events:auto;width:38vw;padding:5vw 1vw;border-radius:24px;color:#fff0d9;box-shadow:0 26px 40px #351e142e}
+.note strong{display:block;font:normal 6vw Georgia;letter-spacing:-.06em;margin:16px 0}
+#dialRoom{background:radial-gradient(ellipse,#286254,#072d2a 74%);color:#ffeaca;text-align:center;padding:8vh 0;overflow:hidden;--w:min(20vw,26vh,220px)}
+#dialRoom h2{font:normal clamp(36px,7vw,105px) Georgia;letter-spacing:-.06em;margin:15px 0}
+#dialRoom h3{font:32px Georgia;margin:20px}
+#dialRoom p{color:inherit}
+#shuffle{border-bottom:1px solid;padding:7px}
+.orbit{perspective:1200px;display:grid;place-items:center;height:calc(var(--w)*2.45)}
+.wheel{width:var(--w);height:calc(var(--w)*1.5);transform-style:preserve-3d;transition:transform 1s cubic-bezier(.19,.78,.22,1);touch-action:pan-y;cursor:grab}
+.wheel button{position:absolute;inset:0;transform:rotateY(calc(45deg * var(--i))) translateZ(calc(var(--w)*1.42));border:2px solid #ffefd1;border-radius:14px;color:#301818;user-select:none;cursor:grab;backface-visibility:hidden;overflow:hidden;font:clamp(13px,1.6vw,22px) Georgia}
+.wheel img{width:100%;height:79%;object-fit:contain;pointer-events:none;margin-bottom:4%}
+.purchaseBar{display:inline-flex;align-items:center;background:#fff0db;color:#58151e;padding:5px;border-radius:50px}
+.purchaseBar button{padding:14px 18px}
+.purchaseBar button:last-child{background:#681622;color:#fff0db;border-radius:40px}
+#finale{position:relative;text-align:center;padding-top:12vw;background:#efdbbc;overflow:hidden}
+#finale>img{position:absolute;top:9%;width:82%;left:9%}
+#finale button{position:relative;width:20%;margin:0 1%;vertical-align:bottom}
+#finale button img{width:100%;height:32vw;object-fit:contain}
+@media(max-width:620px){
+.edition{top:11%;font-size:15vw}
+.hero .watchRail{padding:2px}
+.pairing,.pairing:nth-child(odd){flex-direction:column-reverse}
+.note{width:76%;padding:24px 4px}
+.note strong{font-size:10vw}
+.pairing img{width:70%;height:50svh}
+#dialRoom{--w:28vw}
+html body .ribbon svg{width:180%;margin:0 -40%}
+}
+@media(prefers-reduced-motion:reduce){
+#editions,.editPin{height:auto}
+.pairing{position:relative;padding:4vh 0}
+.wheel{transition:none}
+}
+.hero h1{animation:none!important}
+#editions .note,.wheel button{display:block;text-align:center}
+.wheel button img{display:block}
+#dialRoom #shuffle{color:inherit}
+.hero .edition{font-size:10vw}
+@media(max-width:620px){.hero .edition{font-size:15vw}}

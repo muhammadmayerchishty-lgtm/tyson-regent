@@ -103,6 +103,7 @@ function queueTrack(){
  queued=false
  const n=Math.min(5,Math.floor(Math.max(scrollY,0)/stepSize))
  if(n!==index)show(n-index)
+ if(typeof syncRail==='function')syncRail()
  if(!reduce){
   goal=Math.max(0,Math.min(5,scrollY/stepSize-.5))
   if(!pending&&goal!==travel)pending=requestAnimationFrame(glide)
@@ -227,6 +228,27 @@ const loadScene=new IntersectionObserver(([entry])=>{
  }
 },{rootMargin:"2600px 0px 2600px"})
 loadScene.observe($("#mechanism"))
+
+const rail=document.createElement('div')
+rail.className='watchRail'
+hero.append(rail)
+for(let i=0;i<6;i++){
+ const swatch=document.createElement('button')
+ swatch.innerHTML='<img alt="" src="'+thumb(i)+'">'
+ swatch.setAttribute('aria-label','Show '+watches[i][0])
+ swatch.onclick=()=>advance(i-index)
+ rail.append(swatch)
+}
+function syncRail(){
+ if(rail.dataset.active===String(index))return
+ rail.dataset.active=index
+ Array.from(rail.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)))
+ if(!reduce)animate($('.details h3'),[{transform:'translateY(65%) rotate(4deg)',opacity:0},{transform:'none',opacity:1}],440)
+}
+syncRail()
+const ribbon=document.createElement('div')
+ribbon.className='ribbon'
+runway.after(ribbon)
 
 
 

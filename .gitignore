@@ -1,4 +1,5 @@
 node_modules/
+.tyson-local/
 dist/
 *.zip
 *.mp4

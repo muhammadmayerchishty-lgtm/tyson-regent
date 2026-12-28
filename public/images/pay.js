@@ -29,8 +29,37 @@ async function checkout(){
  <p id="terms"></p><button class="cta" id="place"></button><button type="button" class="line" id="edit">Edit delivery</button></section>
  <p role="alert"></p><a id="help">WhatsApp inquiry ↗</a></form>`)
  const f=$('#purchase'),[delivery,payment]=f.querySelectorAll('section'),method=f.elements.method,place=$('#place'),err=f.querySelector('[role=alert]')
+ if(config.local){
+  method.parentElement.hidden=true
+  method.parentElement.style.display='none'
+  const choices=document.createElement('div')
+  choices.className='methods'
+  payment.prepend(choices)
+  method.innerHTML=''
+  for(const label of ['Cash on delivery','Apple Pay','Visa','Mastercard','Bank transfer']){
+   const value=label==='Cash on delivery'?'COD':label==='Bank transfer'?'Bank':label
+   method.add(new Option(label,value))
+   const button=document.createElement('button')
+   button.type='button'
+   button.textContent=label
+   button.setAttribute('aria-pressed',String(value==='COD'))
+   button.onclick=()=>{
+    for(const other of choices.children)other.setAttribute('aria-pressed',String(other===button))
+    method.value=value
+    method.onchange()
+    animate($('#terms'),[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],300)
+   }
+   choices.append(button)
+  }
+ }
  $('#help').href='https://wa.me/'+config.phone
  method.onchange=()=>{
+ if(config.local){
+ const cod=method.value==='COD'
+ $('#terms').textContent=cod?'Pay on delivery. This order stays on this computer.':'Local preview · '+method.selectedOptions[0].text+'. No money will be transferred. The order will be saved as awaiting payment.'
+ place.textContent=(cod?'Place order':'Save unpaid order')+' · '+total()
+ return
+ }
  $('#terms').textContent=method.value==='Bank'?config.bank+' • Use your order ID as transfer reference.':method.value==='Card'?'Continue to Stripe. Apple Pay appears on eligible devices.':'Pay the courier upon delivery.'
  place.textContent=(method.value==='Card'?'Continue to Stripe':'Place order')+' · '+total()
  }
@@ -44,7 +73,7 @@ async function checkout(){
  try{
  const result=await orderRequest({...Object.fromEntries(new FormData(f)),cart})
  if(result.url)location.assign(result.url)
- else await receipt(result.id,method.value==='Bank'?config.bank:'')
+ else await receipt(result.id,config.local?'Local order · No payment collected.':method.value==='Bank'?config.bank:'')
  }catch(error){err.textContent=error.message;place.disabled=false}
  }
 }

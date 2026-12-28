@@ -9,8 +9,8 @@ async function db(...args){
  return data.result
 }
 const key='tyson:orders'
-async function record(o){
- if(await db('HSETNX',key,o.id,JSON.stringify(o)) && env.WA_TOKEN){
+async function record(o,store=db){
+ if(await store('HSETNX',key,o.id,JSON.stringify(o)) && store===db && env.WA_TOKEN){
  try{
  const response=await fetch('https://graph.facebook.com/'+env.WA_VERSION+'/'+env.WA_PHONE_ID+'/messages',{method:'POST',headers:{Authorization:'Bearer '+env.WA_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',to:env.OWNER_WHATSAPP,type:'template',template:{name:env.WA_TEMPLATE,language:{code:'en_US'},components:[{type:'body',parameters:[o.customer,o.id,o.watch,'USD '+o.amount].map(text=>({type:'text',text}))}]}})})
  if(!response.ok)throw Error()
@@ -28,7 +28,10 @@ async function paid(session){
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  const send=(code,data)=>res.status(code).json(data)
+ const store=req.localStorageAdapter||db
+ const local=store!==db
  try{
+ if(local&&req.method==='GET')return send(200,{local:true,phone:env.OWNER_WHATSAPP||'92370492614'})
  if(req.method==='GET')return send(200,{card:!!(env.STRIPE_SECRET_KEY&&env.STRIPE_WEBHOOK_SECRET&&env.STORE_URL),bank:env.BANK_DETAILS||'',phone:env.OWNER_WHATSAPP||'92370492614'})
  if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json'))return send(400,{})
  const b=req.body
@@ -36,13 +39,14 @@ module.exports=async(req,res)=>{
  const hash=x=>createHash('sha256').update(x).digest()
  if(!env.OWNER_PASSWORD||b.email!=='admin@tysonorion.pk'||!timingSafeEqual(hash(String(b.password)),hash(env.OWNER_PASSWORD)))return send(401,{})
  if(b.action==='status'){
- const o=JSON.parse(await db('HGET',key,b.id))
+ const o=JSON.parse(await store('HGET',key,b.id))
  if(!o||!['New','Confirmed','Packed','Shipped','Delivered'].includes(b.status))return send(400,{})
- await db('HSET',key,o.id,JSON.stringify({...o,status:b.status,paid:o.paid||b.paid===true}))
+ await store('HSET',key,o.id,JSON.stringify({...o,status:b.status,paid:o.paid||b.paid===true}))
  }
- return send(200,(await db('HVALS',key)).map(x=>JSON.parse(x)).sort((a,b)=>b.created-a.created))
+ return send(200,(await store('HVALS',key)).map(x=>JSON.parse(x)).sort((a,b)=>b.created-a.created))
  }
  if(b.action==='verify'){
+ if(local)return send(400,{})
  const session=await new Stripe(env.STRIPE_SECRET_KEY).checkout.sessions.retrieve(b.session)
  return send(200,{id:await paid(session)?session.metadata.order:null})
  }
@@ -56,6 +60,11 @@ module.exports=async(req,res)=>{
  if(!/^\S+@\S+\.\S+$/.test(o.email)||!/^\+?[1-9]\d{7,14}$/.test(o.whatsapp)||!/^\+?\d{8,15}$/.test(o.phone))return bad()
  o.watch=catalog.map((p,i)=>b.cart[i]?p.name+' × '+b.cart[i]:'').filter(Boolean).join(', ')
  o.amount=catalog.reduce((s,p,i)=>s+p.price*b.cart[i],0)
+ if(local){
+ if(!['COD','Bank','Apple Pay','Visa','Mastercard'].includes(o.method))return bad()
+ await record(o,store)
+ return send(200,{id:o.id})
+ }
  if(o.method==='Card'&&env.STRIPE_WEBHOOK_SECRET&&env.STORE_URL){
  await db('SET','pending:'+o.id,JSON.stringify(o),'EX',604800)
  const session=await new Stripe(env.STRIPE_SECRET_KEY).checkout.sessions.create({mode:'payment',payment_method_types:['card'],customer_email:o.email,metadata:{order:o.id},success_url:env.STORE_URL+'/?session={CHECKOUT_SESSION_ID}',cancel_url:env.STORE_URL+'/#collection',line_items:catalog.flatMap((p,i)=>b.cart[i]?[{quantity:b.cart[i],price_data:{currency:'usd',unit_amount:p.price*100,product_data:{name:'TYSON '+p.name}}}]:[])})
