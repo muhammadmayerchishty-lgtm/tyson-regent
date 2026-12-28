@@ -1,21 +1,10 @@
-const settings=fetch('/api/orders').then(r=>r.json()).catch(()=>({}))
-async function orderRequest(data){
- const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
- const result=await response.json()
- if(!response.ok)throw Error(result.error||'Please check your details.')
- return result
-}
-async function receipt(id,bank=''){
- if(!id)throw Error('Payment verification pending. Contact TYSON before retrying.')
- cart.fill(0);update()
- panel('<h3>Order received</h3><p id="reference"></p><p>We’ll contact you on WhatsApp. Estimated delivery is 4–5 business days after confirmation.</p><p id="instructions"></p><a class="cta" id="inquiry">WhatsApp TYSON ↗</a>'+shop)
- $('#reference').textContent=id
- $('#instructions').textContent=bank
- $('#inquiry').href='https://wa.me/'+(await settings).phone+'?text='+encodeURIComponent('Hi TYSON, I have a question about '+id)
-}
-async function checkout(){
- const config=await settings
- panel(`<form id="purchase"><small>TYSON / SECURE CHECKOUT</small><h3>Delivery</h3>
+const inquiry='https://wa.me/92370492614?text='
+function checkout(){
+ const id='TY-'+crypto.randomUUID().slice(0,8).toUpperCase()
+ const items=cart.flatMap((quantity,i)=>quantity?[{name:watches[i][0],quantity,price:watches[i][3]}]:[])
+ const watch=items.map(x=>x.quantity+' × '+x.name).join(' · ')
+ const amount=items.reduce((n,x)=>n+x.quantity*x.price,0)
+ panel(`<form id="purchase"><small>TYSON / CHECKOUT · Use sample details only</small><h3>Delivery</h3>
  <p>${cart.map((q,i)=>q?q+' × '+watches[i][0]:'').filter(Boolean).join(' · ')} — ${total()} USD</p>
  <section>
  <label>Full name<input name="customer" autocomplete="name" required></label>
@@ -25,65 +14,35 @@ async function checkout(){
  <label>Street, city, state and postal code<textarea name="address" required></textarea></label>
  <label>Country<select name="country"><option>Pakistan</option><option>United States</option></select></label>
  <button class="cta">Continue to payment →</button></section>
- <section hidden><label>Payment method<select name="method"><option value="COD">Cash on delivery</option><option value="Bank" ${config.bank?'':'disabled'}>Bank transfer ${config.bank?'':'— unavailable'}</option><option value="Card" ${config.card?'':'disabled'}>Visa / Mastercard / Apple Pay ${config.card?'':'— unavailable'}</option></select></label>
- <p id="terms"></p><button class="cta" id="place"></button><button type="button" class="line" id="edit">Edit delivery</button></section>
+ <section hidden><label>Payment method<select name="method"><option>Cash on delivery</option><option>Bank transfer</option><option>Visa / Mastercard / Apple Pay</option></select></label>
+ <div id="terms" style="background:#efe3d3;padding:18px;border-radius:12px;line-height:1.6"></div>
+ <button class="cta" id="place">Place order · ${total()}</button>
+ <button type="button" class="line" id="edit">Edit delivery</button></section>
  <p role="alert"></p><a id="help">WhatsApp inquiry ↗</a></form>`)
- const f=$('#purchase'),[delivery,payment]=f.querySelectorAll('section'),method=f.elements.method,place=$('#place'),err=f.querySelector('[role=alert]')
- if(config.preview)f.querySelector('small').textContent='TYSON / Preview · Use sample details only. Saved in this browser.'
- if(config.local){
-  method.parentElement.hidden=true
-  method.parentElement.style.display='none'
-  const choices=document.createElement('div')
-  choices.className='methods'
-  payment.prepend(choices)
-  method.innerHTML=''
-  for(const label of ['Cash on delivery','Apple Pay','Visa','Mastercard','Bank transfer']){
-   const value=label==='Cash on delivery'?'COD':label==='Bank transfer'?'Bank':label
-   method.add(new Option(label,value))
-   const button=document.createElement('button')
-   button.type='button'
-   button.textContent=label
-   button.setAttribute('aria-pressed',String(value==='COD'))
-   button.onclick=()=>{
-    for(const other of choices.children)other.setAttribute('aria-pressed',String(other===button))
-    method.value=value
-    method.onchange()
-    animate($('#terms'),[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],300)
-   }
-   choices.append(button)
-  }
- }
- $('#help').href='https://wa.me/'+config.phone
+ const form=$('#purchase'),[delivery,payment]=form.querySelectorAll('section'),method=form.elements.method
+ $('#help').href=inquiry+encodeURIComponent('TYSON inquiry — '+watch)
  method.onchange=()=>{
- if(config.local){
- const cod=method.value==='COD'
- $('#terms').textContent=cod?'Pay on delivery. This order stays on this computer.':'Local preview · '+method.selectedOptions[0].text+'. No money will be transferred. The order will be saved as awaiting payment.'
- place.textContent=(cod?'Place order':'Save unpaid order')+' · '+total()
- return
- }
- $('#terms').textContent=method.value==='Bank'?config.bank+' • Use your order ID as transfer reference.':method.value==='Card'?'Continue to Stripe. Apple Pay appears on eligible devices.':'Pay the courier upon delivery.'
- place.textContent=(method.value==='Card'?'Continue to Stripe':'Place order')+' · '+total()
+  $('#terms').innerHTML=[
+   'Cash on delivery · Pay when your order arrives.',
+   '<strong>TYSON · Bank transfer</strong><br>Reference <b>'+id+'</b><br>Use this reference for '+total()+' USD. No funds should be sent for this preview.',
+   '<label>Confirm payment with<select name="network"><option>Visa</option><option>Mastercard</option><option>Apple Pay</option></select></label><label style="display:flex;align-items:center"><input style="width:auto" type="checkbox" required> Confirm simulated payment of '+total()+' USD</label>No charge will be made.'
+  ][method.selectedIndex]
  }
  method.onchange()
- $('#edit').onclick=()=>{delivery.hidden=false;payment.hidden=true;f.querySelector('h3').textContent='Delivery'}
- f.onsubmit=async e=>{
- e.preventDefault()
- if(payment.hidden){delivery.hidden=true;payment.hidden=false;f.querySelector('h3').textContent='Payment';dialog.scrollTop=0;return}
- if(place.disabled)return
- place.disabled=true
- try{
- const result=await orderRequest({...Object.fromEntries(new FormData(f)),cart})
- if(result.previewOrder){
-  try{localStorage.setItem('tyson:preview:'+result.id,JSON.stringify(result.previewOrder))}
-  catch{throw Error('Enable browser storage to save this preview order.')}
- }
- if(result.url)location.assign(result.url)
- else await receipt(result.id,config.local?'Local order · No payment collected.':method.value==='Bank'?config.bank:'')
- }catch(error){err.textContent=error.message;place.disabled=false}
+ $('#edit').onclick=()=>{delivery.hidden=false;payment.hidden=true;form.querySelector('h3').textContent='Delivery';$('#terms').replaceChildren()}
+ form.onsubmit=e=>{
+  e.preventDefault()
+  if(payment.hidden){delivery.hidden=true;payment.hidden=false;method.onchange();form.querySelector('h3').textContent='Payment';dialog.scrollTop=0;return}
+  const details=Object.fromEntries(new FormData(form))
+  const order={...details,id,watch,items,amount,total:amount,method:details.network||method.value,created:Date.now(),status:'Confirmed',paid:false}
+  try{localStorage.setItem('tyson:preview:'+id,JSON.stringify(order))}
+  catch{form.querySelector('[role=alert]').textContent='Allow browser storage and try again. Your bag is saved.';return}
+  cart.fill(0)
+  update()
+  panel(`<small>TYSON / ${id}</small><h3>Order confirmed</h3><div style="padding:22px;background:#efe3d3;border-radius:14px;margin:22px 0"><strong>${watch}</strong><p>${money(amount)} USD · ${order.method}</p><small>Saved in this browser · No payment collected</small></div><a class="cta" id="inquiry">WhatsApp inquiry ↗</a>${shop}`)
+  $('#inquiry').href=inquiry+encodeURIComponent('Hi TYSON, I have a question about '+id+' — '+watch)
  }
 }
-const returned=new URLSearchParams(location.search).get('session')
-if(returned)orderRequest({action:'verify',session:returned}).then(r=>receipt(r.id)).then(()=>history.replaceState(null,'','/')).catch(()=>panel('<h3>Payment verification pending</h3><p>Please contact TYSON before retrying.</p>'))
 if(!reduce){
  const reveal=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
  if(!isIntersecting)return
