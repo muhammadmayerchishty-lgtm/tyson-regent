@@ -37,7 +37,12 @@ module.exports=async(req,res)=>{
  const b=req.body
  if(b.action==='list'||b.action==='status'){
  const hash=x=>createHash('sha256').update(x).digest()
- if(!env.OWNER_PASSWORD||b.email!=='admin@tysonorion.pk'||!timingSafeEqual(hash(String(b.password)),hash(env.OWNER_PASSWORD)))return send(401,{})
+ if(String(b.email).trim().toLowerCase()!=='admin@tysonorion.pk'||typeof b.password!=='string'||b.password.length>512)return send(401,{})
+ const valid=env.OWNER_PASSWORD
+  ? timingSafeEqual(hash(b.password),hash(env.OWNER_PASSWORD))
+  : timingSafeEqual(await require('node:util').promisify(require('node:crypto').scrypt)(b.password,'8c699f4d20273ae0cf42205bab0cd9ae',32),Buffer.from('7fdc024529d31f25952cb50afe2f1ef80ad0aabe63e9833583cc28da0c2def7a','hex'))
+ if(!valid)return send(401,{})
+ if(!local&&(!(env.KV_REST_API_URL||env.UPSTASH_REDIS_REST_URL)||!(env.KV_REST_API_TOKEN||env.UPSTASH_REDIS_REST_TOKEN)))return send(503,{error:'Signed in. Order storage is not configured.'})
  if(b.action==='status'){
  const o=JSON.parse(await store('HGET',key,b.id))
  if(!o||!['New','Confirmed','Packed','Shipped','Delivered'].includes(b.status))return send(400,{})

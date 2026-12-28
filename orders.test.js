@@ -10,6 +10,8 @@ const catalog=require('./catalog.json')
 assert.deepEqual(JSON.parse(JSON.stringify(vm.runInNewContext(shop.slice(shop.indexOf('const watches'),shop.indexOf('const family'))+'watches.map(([name,,,price])=>({name,price}))'))),catalog)
 const rows=new Map()
 process.env.OWNER_PASSWORD='test-only'
+process.env.KV_REST_API_URL='https://storage.invalid'
+process.env.KV_REST_API_TOKEN='test-only'
 delete process.env.WA_TOKEN
 global.fetch=async(_,opts)=>{
  const [cmd,key,id,val]=JSON.parse(opts.body)
@@ -28,6 +30,11 @@ async function post(body,status=200){
 async function run(){
  const auth={email:'admin@tysonorion.pk',password:'test-only',action:'list'}
  await post({action:'list'},401)
+ await post({...auth,password:'wrong'},401)
+ delete process.env.KV_REST_API_TOKEN
+ delete process.env.UPSTASH_REDIS_REST_TOKEN
+ assert.match((await post(auth,503)).error,/storage/)
+ process.env.KV_REST_API_TOKEN='test-only'
  assert.deepEqual(await post(auth),[])
  const cart=catalog.map(p=>Number(p.name==='Soleil'))
  const {id}=await post({cart,customer:'Test',email:'test@example.org',whatsapp:'+15555550123',phone:'15555550123',country:'United States',address:'Test address',method:'COD',amount:1})

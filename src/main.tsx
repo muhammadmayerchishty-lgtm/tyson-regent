@@ -10,10 +10,18 @@ function Studio(){
  try{
  const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...auth,action:'list'})})
  if(!active)return
+ if(r.status===503){
+  const data=await r.json()
+  if(!active)return
+  if(!data.error?.startsWith('Signed in'))throw Error('Order service unavailable.')
+  setOrders([])
+  setError('Signed in. Connect order storage to load orders and revenue.')
+  return
+ }
  if(!r.ok)throw Error(r.status===401?'Check owner credentials.':'Order service unavailable.')
  const data=await r.json()
  if(active){setOrders(data);setError('')}
- }catch(e){if(active){setError(String(e));setAuth({})}}
+ }catch(e){if(active){setOrders(null);setError(String(e));setAuth({})}}
  }
  refresh()
  const timer=setInterval(refresh,5000)
@@ -27,6 +35,7 @@ function Studio(){
  }catch{setError('Update failed. Please sign in again.')}
  }
  if(!orders)return <main className="loginPage"><div className="loginPanel"><a href="/" className="wordmark">TYSON</a><h1>Owner studio</h1><form onSubmit={e=>{e.preventDefault();const f=e.currentTarget;setAuth({email:f.email.value,password:f.password.value})}}><label>Email<input required name="email" type="email"/></label><label>Password<input required name="password" type="password"/></label><button className="primaryButton">Sign in ↗</button>{error}</form></div><div className="loginVisual"><img src="/public/images/0.webp" alt="Regent"/></div></main>
+ if(orders&&error.startsWith('Signed in'))return <main className="loginPage"><div className="loginPanel"><a href="/" className="wordmark">TYSON</a><h1>Order desk</h1><p role="status">{error}</p><button className="primaryButton" onClick={()=>location.reload()}>Log out</button></div></main>
  const sum=(rows:Order[])=>'$'+rows.reduce((n,o)=>n+o.amount,0).toLocaleString()
  return <main style={{padding:'5vw',background:'#faf3e7',minHeight:'100vh'}}><div className="cardHead"><a href="/" className="wordmark">TYSON</a><button onClick={()=>location.reload()}>Log out</button></div><h1>Order desk</h1><p role="alert">{error}</p><div className="statGrid">{[['Order value',sum(orders)],['Received',sum(orders.filter(o=>o.paid))],['Orders',orders.length],['In progress',orders.filter(o=>o.status!=='Delivered').length]].map(([k,v])=><div className="statCard" key={k}><span>{k}</span><strong>{v}</strong></div>)}</div>
  {!orders.length&&<p className="emptyOrders">No orders yet</p>}
