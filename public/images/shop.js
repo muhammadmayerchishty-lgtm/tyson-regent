@@ -183,7 +183,7 @@ const total=()=>money(cart.reduce((s,q,i)=>s+q*watches[i][3],0))
 const shop='<a href="#collection" class="cta">Explore collection</a>'
 function list(wish){
  let rows=watches.map(([name,,,price],i)=>(wish?saved.includes(i):cart[i])?`<div class="row"><img alt="" src="${pic(i)}"><div>${btn('item'+i,name)}<p>${money(price)}</p></div>${wish?btn('love'+i,'Remove'):btn('minus'+i,'−')+cart[i]+btn('plus'+i,'+')}</div>`:'').join('')
- panel('<h3>'+(wish?'Wishlist':'Shopping bag')+'</h3>'+(rows?rows+(wish?'':'<p class="between">Subtotal <span>'+total()+' USD</span></p>'+btn('checkout','Demo checkout','cta')):'<p>'+(wish?'Save a watch with the heart icon.':'Your bag is empty.')+'</p>'+shop))
+ panel('<h3>'+(wish?'Wishlist':'Shopping bag')+'</h3>'+(rows?rows+(wish?'':'<p class="between">Subtotal <span>'+total()+' USD</span></p>'+btn('checkout','Checkout','cta')):'<p>'+(wish?'Save a watch with the heart icon.':'Your bag is empty.')+'</p>'+shop))
 }
 document.addEventListener('click',e=>{
  if(e.target.closest('a')&&dialog.open)dialog.close()
@@ -209,9 +209,8 @@ document.addEventListener('click',e=>{
  case 'minus':case 'plus':cart[i]+=action.startsWith('minus')?-1:1;update();list(false);break
  case 'cart':list(false);break
  case 'guide':panel('<h3>Size guide</h3><p>Case size is measured across the dial, excluding the crown.</p><p>32–36 mm · Compact<br>37–40 mm · Classic<br>41–42 mm · Large</p><p>For a close fit, choose a case whose lugs sit inside the edges of your wrist. Bracelet links can be removed for a shorter fit.</p>'+shop);break
- case 'delivery':panel('<h3>Delivery & returns</h3><p>This is a demonstration store for the United States and Pakistan. Prices are shown in USD. No payments, shipments or returns are processed.</p>'+shop);break
- case 'checkout':panel('<h3>Demo checkout</h3>Destination<select aria-label="Destination"><option>United States</option><option>Pakistan</option></select><p>Total · '+total()+' USD</p><p>This preview won’t charge you or send an order.</p>'+btn('finish','Complete demo','cta')+btn('cart','Back to bag','line'));break
- case 'finish':let country=$('select').value;cart.fill(0);update();panel('<h3>Demo complete</h3><p>Destination · '+country+'</p><p>No payment or shipment was made.</p>'+shop)
+ case 'delivery':panel('<h3>Delivery & returns</h3><p>Estimated delivery in 4–5 business days after confirmation. Contact TYSON for returns.</p>'+shop);break
+ case 'checkout':checkout();break
  }
 })
 const observer=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
