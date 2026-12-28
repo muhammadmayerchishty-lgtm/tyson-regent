@@ -48,6 +48,21 @@ async function run(){
  await orders.paid(session)
  await orders.paid(session)
  assert.equal(rows.size,3)
+ delete process.env.KV_REST_API_URL
+ delete process.env.UPSTASH_REDIS_REST_URL
+ delete process.env.STRIPE_SECRET_KEY
+ delete process.env.OWNER_PASSWORD
+ if(require('fs').existsSync('.tyson-local/login.env')){
+  const password=require('node:util').parseEnv(require('fs').readFileSync('.tyson-local/login.env','utf8')).OWNER_PASSWORD
+  assert.equal((await post({...auth,password})).preview,true)
+ }
+ await post({...auth,password:'wrong'},401)
+ for(const method of ['COD','Apple Pay','Bank','Mastercard','Visa']){
+  const result=await post({...o,method,cart:catalog.map(p=>p.name==='Pavé'?2:0)})
+  assert.equal(result.previewOrder.amount,9790)
+  assert.equal(result.previewOrder.paid,false)
+  assert.equal(result.previewOrder.method,method)
+ }
  assert(JSON.parse(rows.get('card')).paid)
  console.log('Storefront, catalog, login, COD, delivery and payment checks passed')
 }

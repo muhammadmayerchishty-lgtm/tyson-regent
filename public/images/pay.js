@@ -29,6 +29,7 @@ async function checkout(){
  <p id="terms"></p><button class="cta" id="place"></button><button type="button" class="line" id="edit">Edit delivery</button></section>
  <p role="alert"></p><a id="help">WhatsApp inquiry ↗</a></form>`)
  const f=$('#purchase'),[delivery,payment]=f.querySelectorAll('section'),method=f.elements.method,place=$('#place'),err=f.querySelector('[role=alert]')
+ if(config.preview)f.querySelector('small').textContent='TYSON / Preview · Use sample details only. Saved in this browser.'
  if(config.local){
   method.parentElement.hidden=true
   method.parentElement.style.display='none'
@@ -72,6 +73,10 @@ async function checkout(){
  place.disabled=true
  try{
  const result=await orderRequest({...Object.fromEntries(new FormData(f)),cart})
+ if(result.previewOrder){
+  try{localStorage.setItem('tyson:preview:'+result.id,JSON.stringify(result.previewOrder))}
+  catch{throw Error('Enable browser storage to save this preview order.')}
+ }
  if(result.url)location.assign(result.url)
  else await receipt(result.id,config.local?'Local order · No payment collected.':method.value==='Bank'?config.bank:'')
  }catch(error){err.textContent=error.message;place.disabled=false}

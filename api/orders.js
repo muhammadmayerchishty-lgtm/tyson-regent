@@ -30,7 +30,9 @@ module.exports=async(req,res)=>{
  const send=(code,data)=>res.status(code).json(data)
  const store=req.localStorageAdapter||db
  const local=store!==db
+ const preview=!local&&!(env.KV_REST_API_URL||env.UPSTASH_REDIS_REST_URL)&&!env.STRIPE_SECRET_KEY
  try{
+ if(preview&&req.method==='GET')return send(200,{local:true,preview:true,phone:env.OWNER_WHATSAPP||'92370492614'})
  if(local&&req.method==='GET')return send(200,{local:true,phone:env.OWNER_WHATSAPP||'92370492614'})
  if(req.method==='GET')return send(200,{card:!!(env.STRIPE_SECRET_KEY&&env.STRIPE_WEBHOOK_SECRET&&env.STORE_URL),bank:env.BANK_DETAILS||'',phone:env.OWNER_WHATSAPP||'92370492614'})
  if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json'))return send(400,{})
@@ -41,6 +43,11 @@ module.exports=async(req,res)=>{
  const valid=env.OWNER_PASSWORD
   ? timingSafeEqual(hash(b.password),hash(env.OWNER_PASSWORD))
   : timingSafeEqual(await require('node:util').promisify(require('node:crypto').scrypt)(b.password,'8c699f4d20273ae0cf42205bab0cd9ae',32),Buffer.from('7fdc024529d31f25952cb50afe2f1ef80ad0aabe63e9833583cc28da0c2def7a','hex'))
+ if(preview){
+  const demo=await require('node:util').promisify(require('node:crypto').scrypt)(b.password,'tyson-preview-only',32)
+  if(!valid&&!timingSafeEqual(demo,Buffer.from('ca3c968b15c2e2b4bb700b790f991d6c49de6131df4f9c7af0ae6851ad67833e','hex')))return send(401,{})
+  return send(200,{preview:true})
+ }
  if(!valid)return send(401,{})
  if(!local&&(!(env.KV_REST_API_URL||env.UPSTASH_REDIS_REST_URL)||!(env.KV_REST_API_TOKEN||env.UPSTASH_REDIS_REST_TOKEN)))return send(503,{error:'Signed in. Order storage is not configured.'})
  if(b.action==='status'){
@@ -65,8 +72,9 @@ module.exports=async(req,res)=>{
  if(!/^\S+@\S+\.\S+$/.test(o.email)||!/^\+?[1-9]\d{7,14}$/.test(o.whatsapp)||!/^\+?\d{8,15}$/.test(o.phone))return bad()
  o.watch=catalog.map((p,i)=>b.cart[i]?p.name+' × '+b.cart[i]:'').filter(Boolean).join(', ')
  o.amount=catalog.reduce((s,p,i)=>s+p.price*b.cart[i],0)
- if(local){
+ if(local||preview){
  if(!['COD','Bank','Apple Pay','Visa','Mastercard'].includes(o.method))return bad()
+ if(preview)return send(200,{id:o.id,previewOrder:o})
  await record(o,store)
  return send(200,{id:o.id})
  }

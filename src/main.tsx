@@ -2,11 +2,18 @@ import React,{useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 type Order={id:string,customer:string,email:string,phone:string,whatsapp:string,address:string,country:string,created:number,status:string,amount:number,watch:string,method:string,paid:boolean}
 function Studio(){
+ const [preview,setPreview]=useState(false)
+ function readPreview():Order[]{
+  return Object.keys(localStorage).filter(k=>k.startsWith('tyson:preview:')).map(k=>JSON.parse(localStorage.getItem(k)!)).filter(Boolean).sort((a,b)=>b.created-a.created)
+ }
  const [auth,setAuth]=useState<Record<string,string>>({}),[orders,setOrders]=useState<Order[]|null>(null),[error,setError]=useState(''),[copied,copy]=useState('')
  useEffect(()=>{
  if(!auth.email)return
  let active=true
+ let browserOnly=false
+ const sync=()=>{if(browserOnly&&active)setOrders(readPreview())}
  async function refresh(){
+ if(browserOnly){sync();return}
  try{
  const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...auth,action:'list'})})
  if(!active)return
@@ -20,15 +27,26 @@ function Studio(){
  }
  if(!r.ok)throw Error(r.status===401?'Check owner credentials.':'Order service unavailable.')
  const data=await r.json()
- if(active){setOrders(data);setError('')}
+ if(active){
+  browserOnly=data.preview===true
+  setPreview(browserOnly)
+  setOrders(browserOnly?readPreview():data)
+  setError('')
+ }
  }catch(e){if(active){setOrders(null);setError(String(e));setAuth({})}}
  }
  refresh()
  const timer=setInterval(refresh,5000)
- return()=>{active=false;clearInterval(timer)}
+ window.addEventListener('storage',sync)
+ return()=>{active=false;clearInterval(timer);window.removeEventListener('storage',sync)}
  },[auth])
  async function update(o:Order,status:string,paid=o.paid){
  try{
+ if(preview){
+  localStorage.setItem('tyson:preview:'+o.id,JSON.stringify({...o,status,paid}))
+  setOrders(readPreview())
+  return
+ }
  const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...auth,action:'status',id:o.id,status,paid})})
  if(!r.ok)throw Error()
  setOrders(await r.json())
